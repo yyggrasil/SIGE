@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// --- Tabelas de Pessoas e Acesso ---
+
+model Funcionario {
+  id             Int     @id @default(autoincrement())
+  nome           String
+  email          String  @unique
+  senha          String  // Armazenar hash da senha, nunca texto puro
+  administrativo Boolean @default(false) // True = Secretaria/Diretor, False = Professor
+
+  // Um professor pode ser responsável por várias matérias
+  materias Materia[]
+
+  @@map("tb_funcionario")
+}
+
+model Aluno {
+  id             Int      @id @default(autoincrement())
+  nome           String
+  cpf            String   @unique
+  dataNascimento DateTime
+  telefone       String?
+  email          String?
+  status         String   @default("ATIVO") // ATIVO, INATIVO
+
+  matriculasGlobais MatriculaGlobal[]
+
+  @@map("tb_aluno")
+}
+
+// --- Estrutura Acadêmica ---
+
+model ModeloEnsino {
+  id        Int     @id @default(autoincrement())
+  nome      String  // Ex: Ensino Médio
+  descricao String?
+
+  materias          Materia[]
+  matriculasGlobais MatriculaGlobal[]
+
+  @@map("tb_modelo_ensino")
+}
+
+model Materia {
+  id                      Int    @id @default(autoincrement())
+  nome                    String // Ex: Matemática
+  cargaHorariaMinima      Int
+  mediaAprovacao          Float  @default(5.0)
+  numeroProvasNecessarias Int    @default(4)
+
+  // Relacionamentos
+  modeloEnsinoId Int
+  modeloEnsino   ModeloEnsino @relation(fields: [modeloEnsinoId], references: [id])
+
+  professorId    Int
+  professor      Funcionario  @relation(fields: [professorId], references: [id])
+
+  matriculasDisciplina MatriculaDisciplina[]
+
+  @@map("tb_materia")
+}
+
+// --- Matrículas e Vida Escolar ---
+
+model MatriculaGlobal {
+  id                    Int       @id @default(autoincrement())
+  dataInicio            DateTime  @default(now())
+  dataConclusao         DateTime? // Null se ainda não concluiu
+  status                String    @default("CURSANDO") // CURSANDO, FORMADO, TRANCADO
+
+  alunoId        Int
+  aluno          Aluno        @relation(fields: [alunoId], references: [id])
+  modeloEnsinoId Int
+  modeloEnsino   ModeloEnsino @relation(fields: [modeloEnsinoId], references: [id])
+
+  matriculasDisciplina MatriculaDisciplina[]
+
+  @@map("tb_matricula_global")
+}
+
+model MatriculaDisciplina {
+  id                      Int       @id @default(autoincrement())
+  dataInicioDisciplina    DateTime  @default(now())
+  dataConclusaoDisciplina DateTime?
+  status                  String    @default("EM_ANDAMENTO") // EM_ANDAMENTO, APROVADO, REPROVADO
+  media                   Float     @default(0.0)
+
+  matriculaGlobalId Int
+  matriculaGlobal   MatriculaGlobal @relation(fields: [matriculaGlobalId], references: [id])
+  materiaId         Int
+  materia           Materia         @relation(fields: [materiaId], references: [id])
+
+  notas       Nota[]
+  frequencias Frequencia[]
+
+  @@map("tb_matricula_disciplina")
+}
+
+model Nota {
+  id            Int      @id @default(autoincrement())
+  numeroProva   Int      // 1, 2, 3...
+  valorNota     Float
+  dataAplicacao DateTime @default(now())
+
+  matriculaDisciplinaId Int
+  matriculaDisciplina   MatriculaDisciplina @relation(fields: [matriculaDisciplinaId], references: [id])
+
+  @@map("tb_nota")
+}
+
+model Frequencia {
+  id       Int      @id @default(autoincrement())
+  dataAula DateTime @default(now())
+  presente Boolean  @default(true)
+
+  matriculaDisciplinaId Int
+  matriculaDisciplina   MatriculaDisciplina @relation(fields: [matriculaDisciplinaId], references: [id])
+
+  @@map("tb_frequencia")
+}
