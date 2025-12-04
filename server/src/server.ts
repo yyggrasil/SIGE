@@ -8,7 +8,9 @@ import { materiasRoutes } from './routes/materias.routes';
 import { matriculaGlobalRoutes } from './routes/matriculas_globais.routes';
 import { matriculaDisciplinaRoutes } from './routes/matriculas_disciplina.routes';
 import { notasRoutes } from './routes/notas.routes';
-
+import { sessionsRoutes } from './routes/sessions.routes';
+import { modeloEnsinoRoutes } from './routes/modelo_ensino.routes';
+import { frequenciasRoutes } from './routes/frequencias.routes';
 const app = Fastify();
 
 app.register(cors);
@@ -18,7 +20,10 @@ app.register(funcionariosRoutes);
 app.register(materiasRoutes);
 app.register(matriculaGlobalRoutes);
 app.register(matriculaDisciplinaRoutes);
+app.register(frequenciasRoutes);
 app.register(notasRoutes);
+app.register(sessionsRoutes);
+app.register(modeloEnsinoRoutes);
 
 app.get('/', async () => {
   return { message: 'API EJA rodando corretamente!' }
